@@ -1,29 +1,32 @@
 #include <WiFi.h>
 int led = 2;
 
-void setup_WiFi(){
-  const char* ssid = "OPPO Reno11 5G";
-  const char* password = "lsyx106524";
-  WiFi.mode(WIFI_STA);
-  WiFi.disconnect();
-  WiFi.begin(ssid, password);
-
-  Serial.println("正在尝试连接WiFi");
-  while(WiFi.status() != WL_CONNECTED){
-    delay(500);
-    Serial.print(".");
-  }
-
-  Serial.println("\n连接成功!");
-}
-
 void setup() {
   // put your setup code here, to run once:
+  //串口设置
   Serial.begin(115200);
   Serial.println("Hello Arduino");
+  
+  //引脚模式设置
   pinMode(led, OUTPUT);
 
-  setup_WiFi();  
+  //WiFi初始化
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+
+  //开始扫描
+  int num = WiFi.scanNetworks();
+  
+  //输出信息
+  if(num < 0){
+    Serial.println("扫描失败！");
+  }else if(num == 0){
+    Serial.println("未发现可用WiFi");
+  }else{
+    Serial.print("扫描到的网络数量：");
+    Serial.println(num);
+  }
+
 }
 
 void loop() {
@@ -31,5 +34,5 @@ void loop() {
     digitalWrite(led, HIGH);
     delay(1000);
     digitalWrite(led, LOW);
-    delay(1000*60);
+    delay(1000*3);
 }
