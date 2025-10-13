@@ -6,14 +6,14 @@ const int checkLight = 2;
 const int reedPin = 4;
 
 //网络参数声明
-const char* ssid = "";
-const char* password = "";
+const char* ssid = "OPPO Reno11 5G";
+const char* password = "lsyx106524";
 
 
 //MQTT参数声明
-char* mqttServer = "broker.hivemq.com";
+char* mqttServer = "test.mosquitto.org";
 int mqttPort = 1883;
-const char* mqtt_client_name = "MyDevice";
+const char* mqtt_client_name = "ESP32";
 const char* mqtt_sub_topic = "/ys/testsub";
 const char* mqtt_pub_topic = "/ys/reed/state";
 WiFiClient wifiClient;
@@ -54,36 +54,13 @@ void WiFiSet(){
 //-----------------------------------------------------------
 
 
-//MQTT回调函数---------------------------------------------------------
-void mqttCallback(char* topic, byte* payload, unsigned int length){
-  Serial.print("收到信息[");
-  Serial.print(topic);
-  Serial.print("]: ");
-
-  for(int i = 0; i < length; i ++){
-    Serial.print((char)payload[i]);
-  }
-  
-  Serial.println();
-}
-//----------------------------------------------------------------------
-
-
-
 //MQTT重连函数，用于确保网络断开后能恢复连接--------------------------------
 void reconnect(){
-  while(!mqttClient.connected()){
-    Serial.print("正在尝试MQTT连接...");
+  if(!mqttClient.connected()){
+    Serial.print("连接断开, 正在尝试MQTT连接...");
 
-    if(mqttClient.connect("ESP32Client")){
+    if(mqttClient.connect(mqtt_client_name)){
       Serial.println("连接成功！");
-      //主题订阅...
-      if(mqttClient.subscribe(mqtt_sub_topic)){
-        Serial.print("已订阅主题：");
-        Serial.println(mqtt_sub_topic);
-      }else{
-        Serial.println("订阅失败");
-      }
     }else{
       Serial.print("连接失败，状态：");
       Serial.println(mqttClient.state());
@@ -116,7 +93,6 @@ void setup() {
 
 //mqtt初始链接
   mqttClient.setServer(mqttServer, mqttPort);
-  mqttClient.setCallback(mqttCallback);
 }
 
 
@@ -130,11 +106,9 @@ void loop() {
   mqttClient.loop();
 
   //检测干簧管状态，如果状态改变，就发送信号
-  if(millis() - lastCheckTime > 100){
+  if(millis() - lastCheckTime > 1000){
     lastCheckTime = millis();
     bool currentState = readReedState();
-    if(currentState != lastReedState){
-      lastReedState = currentState;
 
       String stateMSG = currentState?"CLOSED":"OPEN";  //假为OPEN，真为CLOSED
       if(mqttClient.publish(mqtt_pub_topic,stateMSG.c_str())){
@@ -144,7 +118,7 @@ void loop() {
       }else{
         Serial.println("消息发送失败!");
       }
-    }
+    
   }
    
   delay(100);
